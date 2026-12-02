@@ -39,6 +39,9 @@ def get_exercise_dashboard_data(reference_date=None):
     
     current_month_miles = defaultdict(float)
 
+
+    monthly_activity_miles = defaultdict(float)
+
     for row in activity_rows:
         start_date_local = row[7]
         distance_meters = row[3]
@@ -49,13 +52,15 @@ def get_exercise_dashboard_data(reference_date=None):
 
         activity_date = start_date_local.date()
 
-        if (
-            activity_date.year == reference_date.year
-            and activity_date.month == reference_date.month
-        ):
-            current_month_miles[activity_type] += (
-                distance_meters / 1609.344
-            )
+        monthly_activity_miles[
+            (activity_date.year, activity_date.month, activity_type)
+        ] += distance_meters / 1609.344
+
+    monthly_miles_by_period = defaultdict(dict)
+
+    for (year, month, activity_type), miles in monthly_activity_miles.items():
+        monthly_miles_by_period[(year, month)][activity_type] = miles
+
 
     # Return everything the dashboard needs.
     return {
@@ -66,5 +71,5 @@ def get_exercise_dashboard_data(reference_date=None):
         "monthly_counts": monthly_counts,
         "ytd_comparison": ytd_comparison,
         "reference_date": reference_date,
-        "current_month_miles": dict(sorted(current_month_miles.items())),
+        "monthly_activity_miles": dict(monthly_miles_by_period),
     }

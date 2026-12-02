@@ -3,6 +3,7 @@ import streamlit as st
 
 from src.services.exercise_dashboard_service import get_exercise_dashboard_data
 from src.services.strava_sync_service import sync_strava_activities
+from datetime import date
 
 st.set_page_config(
     page_title="SB Exercise Dashboard",
@@ -56,16 +57,49 @@ with col3:
 
 st.divider()
 
-st.subheader("Current Month Stats")
+st.subheader("Month Stats")
 
-current_month_miles = dashboard_data["current_month_miles"]
+today = date.today()
+monthly_activity_miles = dashboard_data["monthly_activity_miles"]
 
-if current_month_miles:
-    activity_columns = st.columns(len(current_month_miles))
+available_years = sorted(
+    {year for year, month in monthly_activity_miles},
+    reverse=True,
+)
+
+if today.year not in available_years:
+    available_years.insert(0, today.year)
+
+year_col, month_col = st.columns(2)
+
+with year_col:
+    selected_year = st.selectbox(
+        "Year",
+        options=available_years,
+        index=available_years.index(today.year),
+        key="month_stats_year",
+    )
+
+with month_col:
+    selected_month = st.selectbox(
+        "Month",
+        options=list(range(1, 13)),
+        index=today.month - 1,
+        format_func=lambda month: date(2000, month, 1).strftime("%B"),
+        key="month_stats_month",
+    )
+
+selected_month_miles = monthly_activity_miles.get(
+    (selected_year, selected_month),
+    {},
+)
+
+if selected_month_miles:
+    activity_columns = st.columns(len(selected_month_miles))
 
     for column, (activity_type, miles) in zip(
         activity_columns,
-        current_month_miles.items(),
+        sorted(selected_month_miles.items()),
     ):
         with column:
             st.metric(
@@ -73,8 +107,8 @@ if current_month_miles:
                 value=f"{miles:,.1f} mi",
             )
 else:
-    st.info("No recorded activities for this month yet.")
-
+    st.info("No recorded activities for the selected month.")
+    
 st.divider()
 
 st.subheader("Exercise Days by Year")
